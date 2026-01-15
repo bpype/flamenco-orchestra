@@ -1,0 +1,29 @@
+# DigitalOcean Configuration
+# Copy this file to terraform.tfvars and fill in your values
+
+# DigitalOcean API token (get from https://cloud.digitalocean.com/account/api/tokens)
+# REQUIRED: You must set this in terraform.tfvars or via environment variable DIGITALOCEAN_TOKEN
+# do_token = "dop_v1_YOUR_TOKEN_HERE"
+
+# Region where resources will be created
+# Available regions: nyc1, nyc3, sfo3, sgp1, lon1, fra1, tor1, blr1, etc.
+region = "nyc3"
+
+# Project name (used for resource naming)
+project_name = "flamenco-orchestra"
+
+# SSH key configuration
+ssh_key_name        = "flamenco-key"
+ssh_public_key_path = "~/.ssh/id_rsa.pub"
+
+# NFS server configuration
+nfs_server_size = "s-2vcpu-4gb"  # 2 vCPUs, 4GB RAM
+nfs_volume_size = 2048            # 2TB in GB
+
+# GPU workers configuration
+gpu_worker_count = 5
+gpu_worker_size  = "gd-gpu-l40s-1"  # NVIDIA L40S
+
+# Security: Restrict SSH access to your IP address
+# Replace 0.0.0.0/0 with your IP for better security (e.g., "1.2.3.4/32")
+allowed_ssh_sources = ["0.0.0.0/0"]

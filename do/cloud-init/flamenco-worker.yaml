@@ -1,0 +1,186 @@
+#cloud-config
+
+package_update: true
+package_upgrade: true
+
+write_files:
+  # Flamenco Worker systemd service
+  - path: /etc/systemd/system/flamenco-worker.service
+    content: |
+      [Unit]
+      Description=Flamenco Worker
+      After=network.target remote-fs.target
+      Requires=remote-fs.target
+
+      [Service]
+      Type=simple
+      WorkingDirectory=/mnt/nfs-share/software/flamenco
+      ExecStart=/mnt/nfs-share/software/flamenco/flamenco-worker -manager http://${nfs_server_ip}:8080
+      Restart=on-failure
+      RestartSec=5
+      Environment="PATH=/usr/local/cuda/bin:/usr/bin:/bin"
+      Environment="LD_LIBRARY_PATH=/usr/local/cuda/lib64"
+
+      [Install]
+      WantedBy=multi-user.target
+    owner: root:root
+    permissions: '0644'
+
+packages:
+  - nfs-common
+  - software-properties-common
+  - wget
+  - gnupg
+  - libxrender1
+  - libxi6
+  - libxkbcommon0
+  - libsm6
+  - libgl1
+  - libegl1
+  - libxxf86vm1
+  - libxfixes3
+  - libdbus-1-3
+
+runcmd:
+  # ============================================
+  # NVIDIA Drivers Installation (for CUDA/OptiX)
+  # ============================================
+  - |
+    echo "Installing NVIDIA drivers..." | tee -a /var/log/cloud-init-gpu.log
+    # Add NVIDIA CUDA repository
+    wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb -O /tmp/cuda-keyring.deb
+    dpkg -i /tmp/cuda-keyring.deb
+    apt-get update
+    # Install NVIDIA drivers only (includes libcuda and libnvoptix for Blender)
+    DEBIAN_FRONTEND=noninteractive apt-get install -y cuda-drivers
+    echo "NVIDIA drivers installation complete" | tee -a /var/log/cloud-init-gpu.log
+    # Verify driver installation
+    nvidia-smi | tee -a /var/log/cloud-init-gpu.log || echo "WARNING: nvidia-smi not available yet (will work after reboot)" | tee -a /var/log/cloud-init-gpu.log
+
+  # ============================================
+  # Blender Installation
+  # ============================================
+  - |
+    echo "Installing Blender..." | tee -a /var/log/cloud-init-gpu.log
+    # Add official Blender repository
+    add-apt-repository -y ppa:savoury1/blender
+    apt-get update
+    apt-get install -y blender
+    echo "Blender installation complete" | tee -a /var/log/cloud-init-gpu.log
+
+  # ============================================
+  # Configure library paths for NVIDIA
+  # ============================================
+  - |
+    echo "Configuring NVIDIA library paths..." | tee -a /var/log/cloud-init-gpu.log
+    ldconfig
+    echo "NVIDIA library paths configured" | tee -a /var/log/cloud-init-gpu.log
+
+  # ============================================
+  # Verify GPU and CUDA setup
+  # ============================================
+  - |
+    echo "Verifying GPU setup..." | tee -a /var/log/cloud-init-gpu.log
+    nvidia-smi | tee -a /var/log/cloud-init-gpu.log || echo "WARNING: nvidia-smi failed" | tee -a /var/log/cloud-init-gpu.log
+    /usr/local/cuda/bin/nvcc --version | tee -a /var/log/cloud-init-gpu.log || echo "WARNING: nvcc not found" | tee -a /var/log/cloud-init-gpu.log
+    echo "GPU verification complete" | tee -a /var/log/cloud-init-gpu.log
+
+  # ============================================
+  # NFS Client Setup
+  # ============================================
+  # Create mount point
+  - mkdir -p /mnt/nfs-share
+
+  # Add to fstab for auto-mount on boot (idempotent)
+  - |
+    if ! grep -q "${nfs_server_ip}:/mnt/nfs-share" /etc/fstab; then
+      echo "${nfs_server_ip}:/mnt/nfs-share /mnt/nfs-share nfs defaults,_netdev,nofail 0 0" >> /etc/fstab
+      echo "Added NFS mount to fstab" | tee -a /var/log/cloud-init-nfs.log
+    fi
+
+  # Wait for NFS server to be ready (timeout after 5 minutes)
+  - |
+    echo "Waiting for NFS server ${nfs_server_ip} to be ready..." | tee -a /var/log/cloud-init-nfs.log
+    timeout 300 bash -c 'until showmount -e ${nfs_server_ip} 2>/dev/null; do
+      echo "NFS server not ready yet, retrying..." | tee -a /var/log/cloud-init-nfs.log
+      sleep 5
+    done' || {
+      echo "ERROR: NFS server not ready within timeout" | tee -a /var/log/cloud-init-nfs.log
+      exit 1
+    }
+    echo "NFS server is ready" | tee -a /var/log/cloud-init-nfs.log
+
+  # Mount the NFS share
+  - |
+    echo "Mounting NFS share..." | tee -a /var/log/cloud-init-nfs.log
+    mount /mnt/nfs-share || {
+      echo "ERROR: Failed to mount NFS share" | tee -a /var/log/cloud-init-nfs.log
+      exit 1
+    }
+
+  # Verify mount
+  - |
+    if mountpoint -q /mnt/nfs-share; then
+      echo "NFS mount successful" | tee -a /var/log/cloud-init-nfs.log
+      df -h /mnt/nfs-share | tee -a /var/log/cloud-init-nfs.log
+    else
+      echo "ERROR: NFS mount verification failed" | tee -a /var/log/cloud-init-nfs.log
+      exit 1
+    fi
+
+  # Create test file to verify write access
+  - |
+    HOSTNAME=$(hostname)
+    if touch /mnt/nfs-share/.test-$HOSTNAME; then
+      echo "NFS write test successful: created .test-$HOSTNAME" | tee -a /var/log/cloud-init-nfs.log
+    else
+      echo "WARNING: NFS write test failed" | tee -a /var/log/cloud-init-nfs.log
+    fi
+
+  # Log NFS completion
+  - echo "NFS client setup complete at $(date)" | tee -a /var/log/cloud-init-nfs.log
+
+  # ============================================
+  # Flamenco Worker Setup
+  # ============================================
+  - |
+    echo "Starting Flamenco Worker..." | tee -a /var/log/cloud-init-gpu.log
+    systemctl daemon-reload
+    systemctl enable flamenco-worker
+    systemctl start flamenco-worker
+    sleep 2
+    if systemctl is-active --quiet flamenco-worker; then
+      echo "Flamenco Worker is running" | tee -a /var/log/cloud-init-gpu.log
+    else
+      echo "WARNING: Flamenco Worker failed to start" | tee -a /var/log/cloud-init-gpu.log
+    fi
+
+  # ============================================
+  # Final GPU Worker Setup Summary
+  # ============================================
+  - |
+    echo "========================================" | tee -a /var/log/cloud-init-gpu.log
+    echo "GPU Worker Setup Summary" | tee -a /var/log/cloud-init-gpu.log
+    echo "========================================" | tee -a /var/log/cloud-init-gpu.log
+    echo "Date: $(date)" | tee -a /var/log/cloud-init-gpu.log
+    echo "Hostname: $(hostname)" | tee -a /var/log/cloud-init-gpu.log
+    echo "" | tee -a /var/log/cloud-init-gpu.log
+    echo "Blender version:" | tee -a /var/log/cloud-init-gpu.log
+    blender --version 2>/dev/null | head -2 | tee -a /var/log/cloud-init-gpu.log || echo "Blender not found" | tee -a /var/log/cloud-init-gpu.log
+    echo "" | tee -a /var/log/cloud-init-gpu.log
+    echo "NVIDIA Driver:" | tee -a /var/log/cloud-init-gpu.log
+    nvidia-smi --query-gpu=driver_version,name --format=csv,noheader 2>/dev/null | tee -a /var/log/cloud-init-gpu.log || echo "nvidia-smi not available (will work after reboot)" | tee -a /var/log/cloud-init-gpu.log
+    echo "" | tee -a /var/log/cloud-init-gpu.log
+    echo "NFS mount status:" | tee -a /var/log/cloud-init-gpu.log
+    df -h /mnt/nfs-share 2>/dev/null | tee -a /var/log/cloud-init-gpu.log || echo "NFS not mounted" | tee -a /var/log/cloud-init-gpu.log
+    echo "========================================" | tee -a /var/log/cloud-init-gpu.log
+    echo "GPU worker setup complete! Rebooting to load NVIDIA drivers..." | tee -a /var/log/cloud-init-gpu.log
+
+final_message: "GPU worker setup complete with Blender and OptiX support!"
+
+# Reboot after cloud-init completes to load NVIDIA drivers
+power_state:
+  mode: reboot
+  message: "Rebooting to load NVIDIA drivers"
+  timeout: 30
+  condition: true

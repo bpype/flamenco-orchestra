@@ -1,0 +1,23 @@
+# GCP Project Configuration
+gcp_project_id = "your-gcp-project-id"
+gcp_region     = "us-central1"
+gcp_zone       = "us-central1-a"
+
+# Project naming
+project_name = "flamenco-orchestra"
+
+# NFS Server Configuration
+nfs_server_machine_type = "e2-standard-2"
+nfs_volume_size         = 2048  # GB
+
+# CPU Worker Configuration
+worker_count        = 5
+worker_machine_type = "e2-standard-8"   # Trial-friendly; use n2-highcpu-16 or c3-highcpu-22 for production
+use_spot            = true               # Use Spot (preemptible) VMs for cost savings
+
+# SSH Configuration
+ssh_user            = "flamenco"
+ssh_public_key_path = "~/.ssh/id_rsa.pub"
+
+# Security: Restrict SSH access (default allows all, change for production)
+# allowed_ssh_sources = ["YOUR_IP/32"]
