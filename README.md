@@ -266,6 +266,22 @@ cd gcp
 
 The script uses rsync to efficiently sync only new/changed files.
 
+### 6. Update Blender Version
+
+Blender 5.0.0 is installed by default. To update to a different version on a running farm:
+
+```bash
+# DigitalOcean
+cd do
+./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+
+# GCP
+cd gcp
+./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+```
+
+The script SSHs into the Flamenco Manager and replaces the Blender installation. Workers automatically use the new version since Blender is on shared NFS storage.
+
 ---
 
 ## Cost Management
@@ -313,6 +329,7 @@ flamenco-orchestra/
 │   ├── outputs.tf
 │   ├── terraform.tfvars.example
 │   ├── sync-renders.sh
+│   ├── update-blender.sh
 │   └── cloud-init/
 │       ├── flamenco-manager.yaml
 │       └── flamenco-worker.yaml
@@ -328,6 +345,7 @@ flamenco-orchestra/
     ├── outputs.tf
     ├── terraform.tfvars.example
     ├── sync-renders.sh
+    ├── update-blender.sh
     └── cloud-init/
         ├── flamenco-manager.sh
         └── flamenco-worker.sh

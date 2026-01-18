@@ -147,12 +147,12 @@ chmod 644 /mnt/nfs-share/software/flamenco/flamenco-manager.yaml
 # Download and install Blender
 echo "Installing Blender 5.0.0..."
 mkdir -p /mnt/nfs-share/software/blender
-wget -q https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
+wget -q "https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz" -O /tmp/blender.tar.xz
 tar -xJf /tmp/blender.tar.xz -C /mnt/nfs-share/software/blender --strip-components=1
 rm /tmp/blender.tar.xz
 chmod -R 755 /mnt/nfs-share/software/blender
 echo "Blender installed to /mnt/nfs-share/software/blender"
-ls -la /mnt/nfs-share/software/blender
+/mnt/nfs-share/software/blender/blender --version
 
 # Create Flamenco Manager systemd service
 echo "Creating Flamenco Manager systemd service..."

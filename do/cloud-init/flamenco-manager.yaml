@@ -172,12 +172,12 @@ runcmd:
   - |
     echo "Installing Blender 5.0.0..." | tee -a /var/log/cloud-init-nfs.log
     mkdir -p /mnt/nfs-share/software/blender
-    wget -q https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
+    wget -q "https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz" -O /tmp/blender.tar.xz
     tar -xJf /tmp/blender.tar.xz -C /mnt/nfs-share/software/blender --strip-components=1
     rm /tmp/blender.tar.xz
     chmod -R 755 /mnt/nfs-share/software/blender
     echo "Blender installed to /mnt/nfs-share/software/blender" | tee -a /var/log/cloud-init-nfs.log
-    ls -la /mnt/nfs-share/software/blender | tee -a /var/log/cloud-init-nfs.log
+    /mnt/nfs-share/software/blender/blender --version | tee -a /var/log/cloud-init-nfs.log
 
   # Restart rpcbind to ensure it's ready
   - systemctl restart rpcbind
