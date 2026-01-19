@@ -14,13 +14,7 @@ echo "Installing packages..."
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
     nfs-kernel-server \
-    nfs-common \
-    libgl1-mesa-glx \
-    libxrender1 \
-    libxi6 \
-    libxkbcommon0 \
-    libsm6 \
-    libxext6
+    nfs-common
 
 # Configure fixed ports for NFS RPC services (required for firewall)
 echo "Configuring NFS fixed ports..."
