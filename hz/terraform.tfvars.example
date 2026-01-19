@@ -1,0 +1,20 @@
+# Hetzner Cloud Configuration
+hcloud_token = "YOUR_HETZNER_API_TOKEN"
+location     = "nbg1"
+
+# Project naming
+project_name = "flamenco-orchestra"
+
+# Manager Server Configuration
+manager_server_type = "cx21"
+nfs_volume_size     = 100 # GB
+
+# CPU Worker Configuration
+worker_count       = 5
+worker_server_type = "cpx21"
+
+# SSH Configuration
+ssh_public_key_path = "~/.ssh/id_rsa.pub"
+
+# Security: Restrict SSH access (default allows all, change for production)
+# allowed_ssh_sources = ["YOUR_IP/32"]
