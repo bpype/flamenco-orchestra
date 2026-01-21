@@ -54,7 +54,7 @@ echo "NFS server is ready"
 
 # Mount the NFS share
 echo "Mounting NFS share..."
-mount /mnt/nfs-share || {
+mount -a || {
     echo "ERROR: Failed to mount NFS share"
     exit 1
 }

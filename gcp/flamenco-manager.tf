@@ -8,7 +8,7 @@ resource "google_compute_disk" "flamenco_storage" {
 
 # Flamenco Manager (also serves as NFS server)
 resource "google_compute_instance" "flamenco_manager" {
-  name         = "${var.project_name}-flamenco-manager"
+  name         = "flamenco-manager"
   machine_type = var.nfs_server_machine_type
   zone         = var.gcp_zone
 

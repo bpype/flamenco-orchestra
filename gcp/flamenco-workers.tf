@@ -1,14 +1,14 @@
 # Flamenco Workers (CPU rendering nodes)
 resource "google_compute_instance" "flamenco_workers" {
   count        = var.worker_count
-  name         = "${var.project_name}-flamenco-worker-${count.index + 1}"
+  name         = "flamenco-worker-${count.index + 1}"
   machine_type = var.worker_machine_type
   zone         = var.gcp_zone
 
   boot_disk {
     initialize_params {
       image = "ubuntu-os-cloud/ubuntu-2204-lts"
-      size  = 50
+      size  = 20
       type  = "pd-ssd"
     }
   }

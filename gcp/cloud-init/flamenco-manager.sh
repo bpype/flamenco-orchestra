@@ -14,7 +14,16 @@ echo "Installing packages..."
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
     nfs-kernel-server \
-    nfs-common
+    nfs-common \
+    libxrender1 \
+    libxi6 \
+    libxkbcommon0 \
+    libsm6 \
+    libgl1 \
+    libegl1 \
+    libxxf86vm1 \
+    libxfixes3 \
+    libdbus-1-3
 
 # Configure fixed ports for NFS RPC services (required for firewall)
 echo "Configuring NFS fixed ports..."
@@ -69,9 +78,11 @@ mkdir -p /mnt/nfs-share/shared
 mkdir -p /mnt/nfs-share/render
 
 # Configure NFS exports
+# Note: 'insecure' allows connections from non-privileged ports (>1024),
+# which is required in GCP where the networking layer may not preserve source ports
 echo "Configuring NFS exports..."
 cat > /etc/exports << 'EXPORTS'
-/mnt/nfs-share *(rw,sync,no_subtree_check,no_root_squash)
+/mnt/nfs-share *(rw,sync,no_subtree_check,no_root_squash,insecure)
 EXPORTS
 
 # Download and install Flamenco
