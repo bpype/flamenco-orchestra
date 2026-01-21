@@ -1,13 +1,13 @@
 # Flamenco Orchestra - Multi-Cloud GPU/CPU Render Farm
 
-Terraform configurations for deploying scalable Blender render infrastructure with Flamenco.
+OpenTofu configurations for deploying scalable Blender render infrastructure with Flamenco.
 
 ## Security Notice
 
 **Important**: By default, this setup exposes the Flamenco Manager (port 8080) and SSH (port 22) to the public internet. Before deploying to production:
 
 1. **Use a VPN**: Deploy the infrastructure within a VPN and access Flamenco Manager through the VPN tunnel, or
-2. **Restrict firewall rules**: Edit `allowed_ssh_sources` in your `terraform.tfvars` to limit access to your IP address only:
+2. **Restrict firewall rules**: Edit `allowed_ssh_sources` in your `.tfvars` file to limit access to your IP address only:
    ```hcl
    allowed_ssh_sources = ["YOUR_PUBLIC_IP/32"]
    ```
@@ -23,7 +23,7 @@ The Flamenco Manager contains your project files and render outputs. Exposing it
 
 ## Overview
 
-This repository contains **independent** Terraform configurations for two cloud providers:
+This repository contains **independent** OpenTofu configurations for three cloud providers:
 
 | Directory | Provider | Worker Type | Use Case |
 |-----------|----------|-------------|----------|
@@ -65,9 +65,9 @@ Both setups create:
 
 ## Prerequisites
 
-1. **Terraform** (>= 1.5.0)
+1. **OpenTofu** (>= 1.6.0)
    ```bash
-   brew install terraform  # macOS
+   brew install opentofu  # macOS
    ```
 
 2. **Cloud Account & Credentials**
@@ -108,22 +108,22 @@ allowed_ssh_sources = ["YOUR_IP/32"]
 
 ```bash
 cd do
-terraform init
-terraform plan
-terraform apply
+tofu init
+tofu plan
+tofu apply
 ```
 
 ### 3. Access
 
 ```bash
 # Get connection info
-terraform output
+tofu output
 
 # SSH to Flamenco Manager
-terraform output ssh_connection_flamenco_manager
+tofu output ssh_connection_flamenco_manager
 
 # Access Flamenco Manager URL
-terraform output flamenco_manager_url
+tofu output flamenco_manager_url
 ```
 
 ---
@@ -162,22 +162,22 @@ gcloud auth application-default login
 
 ```bash
 cd gcp
-terraform init
-terraform plan
-terraform apply
+tofu init
+tofu plan
+tofu apply
 ```
 
 ### 4. Access
 
 ```bash
 # Get connection info
-terraform output
+tofu output
 
 # SSH to Flamenco Manager
-terraform output ssh_connection_flamenco_manager
+tofu output ssh_connection_flamenco_manager
 
 # Access Flamenco Manager URL
-terraform output flamenco_manager_url
+tofu output flamenco_manager_url
 ```
 
 ---
@@ -216,22 +216,22 @@ Unlike other providers, Hetzner determines the project via the API token. To ens
 
 ```bash
 cd hz
-terraform init
-terraform plan
-terraform apply
+tofu init
+tofu plan
+tofu apply
 ```
 
 ### 4. Access
 
 ```bash
 # Get connection info
-terraform output
+tofu output
 
 # SSH to Flamenco Manager
-terraform output ssh_connection_flamenco_manager
+tofu output ssh_connection_flamenco_manager
 
 # Access Flamenco Manager URL
-terraform output flamenco_manager_url
+tofu output flamenco_manager_url
 ```
 
 ---
@@ -285,7 +285,7 @@ watch -n 1 nvidia-smi
 
 ```bash
 # Get the URL
-terraform output flamenco_manager_url
+tofu output flamenco_manager_url
 ```
 
 ### 2. Verify Workers Connected
@@ -361,7 +361,7 @@ The script SSHs into the Flamenco Manager and replaces the Blender installation.
 **Save costs**: Destroy workers when idle:
 ```bash
 cd do
-terraform destroy -target=digitalocean_droplet.flamenco_workers
+tofu destroy -target=digitalocean_droplet.flamenco_workers
 ```
 
 ### GCP CPU Costs (Spot Pricing)
@@ -414,8 +414,8 @@ systemctl restart flamenco-worker
 ### GCP Spot VM Preempted
 
 Spot VMs can be terminated with 30s notice. When this happens:
-- Terraform state shows instance as "TERMINATED"
-- Run `terraform apply` to recreate
+- OpenTofu state shows instance as "TERMINATED"
+- Run `tofu apply` to recreate
 
 ---
 
@@ -425,21 +425,21 @@ Spot VMs can be terminated with 30s notice. When this happens:
 
 ```bash
 cd do
-terraform destroy
+tofu destroy
 ```
 
 ### GCP
 
 ```bash
 cd gcp
-terraform destroy
+tofu destroy
 ```
 
 ### Hetzner
 
 ```bash
 cd hz
-terraform destroy
+tofu destroy
 ```
 
 **Warning**: This deletes all data on storage. Create backups first.
@@ -449,8 +449,9 @@ terraform destroy
 ## Resources
 
 - [Flamenco Documentation](https://flamenco.blender.org/usage/)
+- [OpenTofu Documentation](https://opentofu.org/docs/)
 - [DigitalOcean GPU Droplets](https://docs.digitalocean.com/products/droplets/how-to/create-gpu-droplets/)
 - [GCP Spot VMs](https://cloud.google.com/compute/docs/instances/spot)
-- [Terraform DigitalOcean Provider](https://registry.terraform.io/providers/digitalocean/digitalocean/latest/docs)
-- [Terraform Google Provider](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
-- [Terraform Hetzner Provider](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs)
+- [DigitalOcean Provider](https://registry.terraform.io/providers/digitalocean/digitalocean/latest/docs)
+- [Google Provider](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
+- [Hetzner Provider](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs)
