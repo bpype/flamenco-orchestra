@@ -40,26 +40,26 @@ Both setups create:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                         VPC Network                          │
-│                                                              │
+│                         VPC Network                         │
+│                                                             │
 │   ┌──────────────────────────────────────────────────────┐  │
-│   │               Flamenco Manager                        │  │
-│   │                                                       │  │
-│   │   ┌────────────┐  ┌─────────────────────────────┐   │  │
-│   │   │ Storage    │  │ Flamenco Manager (:8080)    │   │  │
-│   │   │ /mnt/nfs   │  │ - Blender 5.0               │   │  │
-│   │   │            │  │ - Flamenco binaries         │   │  │
-│   │   └────────────┘  └─────────────────────────────┘   │  │
+│   │               Flamenco Manager                       │  │
+│   │                                                      │  │
+│   │   ┌────────────┐  ┌─────────────────────────────┐    │  │
+│   │   │ Storage    │  │ Flamenco Manager (:8080)    │    │  │
+│   │   │ /mnt/nfs   │  │ - Blender 5.0               │    │  │
+│   │   │            │  │ - Flamenco binaries         │    │  │
+│   │   └────────────┘  └─────────────────────────────┘    │  │
 │   └──────────────────────────────────────────────────────┘  │
-│                              │                               │
+│                              │                              │
 │                    NFS + Flamenco API                       │
 │            ┌─────────────────┼─────────────────┐            │
 │            ▼                 ▼                 ▼            │
-│   ┌────────────────┐ ┌────────────────┐ ┌────────────────┐ │
-│   │ Flamenco       │ │ Flamenco       │ │ Flamenco       │ │
-│   │ Worker 1       │ │ Worker 2       │ │ Worker N       │ │
-│   │ /mnt/nfs-share │ │ /mnt/nfs-share │ │ /mnt/nfs-share │ │
-│   └────────────────┘ └────────────────┘ └────────────────┘ │
+│   ┌────────────────┐ ┌────────────────┐ ┌────────────────┐  │
+│   │ Flamenco       │ │ Flamenco       │ │ Flamenco       │  │
+│   │ Worker 1       │ │ Worker 2       │ │ Worker N       │  │
+│   │ /mnt/nfs-share │ │ /mnt/nfs-share │ │ /mnt/nfs-share │  │
+│   └────────────────┘ └────────────────┘ └────────────────┘  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -311,16 +311,8 @@ In Flamenco Manager UI:
 Use the included script to download rendered frames:
 
 ```bash
-# DigitalOcean
-cd do
-./sync-renders.sh ~/renders
+cd <provider> # Options: hz, gcp, hz
 
-# GCP
-cd gcp
-./sync-renders.sh ~/renders
-
-# Hetzner
-cd hz
 ./sync-renders.sh ~/renders
 ```
 
@@ -331,57 +323,14 @@ The script uses rsync to efficiently sync only new/changed files.
 Blender 5.0.0 is installed by default. To update to a different version on a running farm:
 
 ```bash
-# DigitalOcean
-cd do
-./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+cd <provider> # Options: hz, gcp, hz
 
-# GCP
-cd gcp
-./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
-
-# Hetzner
-cd hz
 ./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
 ```
 
 The script SSHs into the Flamenco Manager and replaces the Blender installation. Workers automatically use the new version since Blender is on shared NFS storage.
 
 ---
-
-## Cost Management
-
-### DigitalOcean GPU Costs
-
-| Resource | Approximate Cost |
-|----------|------------------|
-| Flamenco Manager (s-2vcpu-4gb) | $24/month |
-| 2TB Block Storage | $200/month |
-| 5x GPU RTX 6000 | ~$27,000/month |
-
-**Save costs**: Destroy workers when idle:
-```bash
-cd do
-tofu destroy -target=digitalocean_droplet.flamenco_workers
-```
-
-### GCP CPU Costs (Spot Pricing)
-
-| Resource | Approximate Cost |
-|----------|------------------|
-| Flamenco Manager (e2-standard-2) | ~$50/month |
-| 2TB SSD Disk | ~$340/month |
-| 5x e2-standard-8 Spot Workers | ~$200/month (varies) |
-
-**Save costs**: Use Spot VMs (default) which are 60-90% cheaper.
-
-### Hetzner CPU Costs
-
-| Resource | Approximate Cost |
-|----------|------------------|
-| Flamenco Manager (cx21) | ~$10/month |
-| 100GB NVMe Volume | ~$5/month |
-| 5x cpx21 Workers | ~$60/month |
-
 
 ## Troubleshooting
 
@@ -421,24 +370,8 @@ Spot VMs can be terminated with 30s notice. When this happens:
 
 ## Cleanup
 
-### DigitalOcean
-
 ```bash
-cd do
-tofu destroy
-```
-
-### GCP
-
-```bash
-cd gcp
-tofu destroy
-```
-
-### Hetzner
-
-```bash
-cd hz
+cd <provider> # Options: hz, gcp, hz
 tofu destroy
 ```
 
