@@ -8,6 +8,6 @@ resource "hcloud_network" "vpc" {
 resource "hcloud_network_subnet" "subnet" {
   network_id   = hcloud_network.vpc.id
   type         = "cloud"
-  network_zone = var.location
+  network_zone = "eu-central"
   ip_range     = "10.0.0.0/16"
 }

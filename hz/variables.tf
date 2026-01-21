@@ -7,7 +7,7 @@ variable "hcloud_token" {
 variable "location" {
   description = "Hetzner Cloud location for resources"
   type        = string
-  default     = "nbg1"
+  default     = "eu-central"
 }
 
 variable "project_name" {
@@ -19,7 +19,7 @@ variable "project_name" {
 variable "manager_server_type" {
   description = "Server type for Flamenco Manager"
   type        = string
-  default     = "cx21" # 2 vCPU, 4 GB RAM
+  default     = "cpx21" # 3 vCPU, 4 GB RAM
 }
 
 variable "nfs_volume_size" {

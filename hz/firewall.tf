@@ -35,12 +35,12 @@ resource "hcloud_firewall" "default" {
     protocol   = "icmp"
     source_ips = [hcloud_network_subnet.subnet.ip_range]
   }
+}
 
-  resource "hcloud_firewall_attachment" "fw_attachment" {
-    firewall_id = hcloud_firewall.default.id
-    server_ids = concat(
-      [hcloud_server.flamenco_manager.id],
-      [for worker in hcloud_server.flamenco_workers : worker.id]
-    )
-  }
+resource "hcloud_firewall_attachment" "fw_attachment" {
+  firewall_id = hcloud_firewall.default.id
+  server_ids = concat(
+    [hcloud_server.flamenco_manager.id],
+    [for worker in hcloud_server.flamenco_workers : worker.id]
+  )
 }

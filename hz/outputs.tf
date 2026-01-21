@@ -5,7 +5,7 @@ output "flamenco_manager_public_ip" {
 
 output "flamenco_manager_private_ip" {
   description = "Private IP address of the Flamenco Manager (used for NFS traffic)"
-  value       = hcloud_server.flamenco_manager.network[0].ip
+  value       = one(hcloud_server.flamenco_manager.network).ip
 }
 
 output "flamenco_manager_url" {
@@ -30,7 +30,7 @@ output "flamenco_workers_public_ips" {
 
 output "flamenco_workers_private_ips" {
   description = "Private IP addresses of all Flamenco Workers"
-  value       = hcloud_server.flamenco_workers[*].network[0].ip
+  value       = [for worker in hcloud_server.flamenco_workers : one(worker.network).ip]
 }
 
 output "flamenco_workers_names" {

@@ -1,6 +1,6 @@
 # Hetzner Cloud Configuration
 hcloud_token = "YOUR_HETZNER_API_TOKEN"
-location     = "nbg1"
+location     = "eu-central"
 
 # Project naming
 project_name = "flamenco-orchestra"

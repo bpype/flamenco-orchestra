@@ -8,16 +8,11 @@ resource "hcloud_volume" "flamenco_storage" {
 
 # Flamenco Manager (also serves as NFS server)
 resource "hcloud_server" "flamenco_manager" {
-  name        = "${var.project_name}-flamenco-manager"
+  name        = "flamenco-manager"
   server_type = var.manager_server_type
   image       = "ubuntu-22.04"
   location    = var.location
   ssh_keys    = [hcloud_ssh_key.default.id]
-
-  network {
-    network_id = hcloud_network.vpc.id
-    ip         = "10.0.0.4"
-  }
 
   user_data = templatefile("${path.module}/cloud-init/flamenco-manager.sh", {
     volume_id = hcloud_volume.flamenco_storage.id
@@ -27,6 +22,14 @@ resource "hcloud_server" "flamenco_manager" {
     ipv4_enabled = true
     ipv6_enabled = false
   }
+}
+
+resource "hcloud_server_network" "manager_network" {
+  server_id  = hcloud_server.flamenco_manager.id
+  network_id = hcloud_network.vpc.id
+  ip         = "10.0.0.4"
+
+  depends_on = [hcloud_network_subnet.subnet]
 }
 
 resource "hcloud_volume_attachment" "storage_attachment" {

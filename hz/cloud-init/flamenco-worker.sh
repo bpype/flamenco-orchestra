@@ -25,15 +25,6 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y \
     libegl1 \
     libxxf86vm1 \
     libxfixes3 \
-    libdbus-1-3 \
-    libxrender1 \
-    libxi6 \
-    libxkbcommon0 \
-    libsm6 \
-    libgl1 \
-    libegl1 \
-    libxxf86vm1 \
-    libxfixes3 \
     libdbus-1-3
 
 # ============================================
