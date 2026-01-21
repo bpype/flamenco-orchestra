@@ -29,6 +29,7 @@ This repository contains **independent** Terraform configurations for two cloud 
 |-----------|----------|-------------|----------|
 | `do/` | DigitalOcean | GPU (RTX 6000) | OptiX/CUDA rendering |
 | `gcp/` | Google Cloud | CPU (Spot) | Cycles CPU rendering |
+| `hz/` | Hetzner Cloud | CPU (ARM64/x86) | Cycles CPU rendering |
 
 Both setups create:
 - **Flamenco Manager** with shared NFS storage for render data
@@ -72,6 +73,7 @@ Both setups create:
 2. **Cloud Account & Credentials**
    - **DigitalOcean**: API token from https://cloud.digitalocean.com/account/api/tokens
    - **GCP**: Project with Compute Engine API enabled + `gcloud auth application-default login`
+   - **Hetzner Cloud**: Project and API token from https://console.hetzner.cloud
 
 3. **SSH Key Pair**
    ```bash
@@ -180,6 +182,60 @@ terraform output flamenco_manager_url
 
 ---
 
+## Hetzner Setup (CPU Workers)
+
+Deploy CPU workers for Cycles CPU rendering.
+
+### 1. Configure Variables
+
+```bash
+cd hz
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Edit `terraform.tfvars`:
+```hcl
+hcloud_token        = "YOUR_HETZNER_API_TOKEN"
+location            = "nbg1"
+worker_count        = 5
+worker_server_type  = "cpx21"
+nfs_volume_size     = 100
+ssh_public_key_path = "~/.ssh/id_rsa.pub"
+```
+
+### 2. Select your Project
+
+Unlike other providers, Hetzner determines the project via the API token. To ensure resources are created in the correct project:
+
+1.  Navigate to the desired project in your [Hetzner Cloud Console](https://console.hetzner.cloud).
+2.  Go to **Security** > **API tokens**.
+3.  Generate a new token with "Read & Write" permissions.
+4.  Use this token for the `hcloud_token` variable in your `terraform.tfvars` file.
+
+### 3. Deploy
+
+```bash
+cd hz
+terraform init
+terraform plan
+terraform apply
+```
+
+### 4. Access
+
+```bash
+# Get connection info
+terraform output
+
+# SSH to Flamenco Manager
+terraform output ssh_connection_flamenco_manager
+
+# Access Flamenco Manager URL
+terraform output flamenco_manager_url
+```
+
+---
+
 ## Monitoring Cloud-Init Progress
 
 After deployment, VMs run cloud-init scripts to configure software.
@@ -262,6 +318,10 @@ cd do
 # GCP
 cd gcp
 ./sync-renders.sh ~/renders
+
+# Hetzner
+cd hz
+./sync-renders.sh ~/renders
 ```
 
 The script uses rsync to efficiently sync only new/changed files.
@@ -277,6 +337,10 @@ cd do
 
 # GCP
 cd gcp
+./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+
+# Hetzner
+cd hz
 ./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
 ```
 
@@ -310,48 +374,14 @@ terraform destroy -target=digitalocean_droplet.flamenco_workers
 
 **Save costs**: Use Spot VMs (default) which are 60-90% cheaper.
 
----
+### Hetzner CPU Costs
 
-## File Structure
+| Resource | Approximate Cost |
+|----------|------------------|
+| Flamenco Manager (cx21) | ~$10/month |
+| 100GB NVMe Volume | ~$5/month |
+| 5x cpx21 Workers | ~$60/month |
 
-```
-flamenco-orchestra/
-├── README.md
-├── do/                           # DigitalOcean configuration
-│   ├── versions.tf
-│   ├── providers.tf
-│   ├── variables.tf
-│   ├── vpc.tf
-│   ├── ssh.tf
-│   ├── flamenco-manager.tf
-│   ├── flamenco-workers.tf
-│   ├── firewall.tf
-│   ├── outputs.tf
-│   ├── terraform.tfvars.example
-│   ├── sync-renders.sh
-│   ├── update-blender.sh
-│   └── cloud-init/
-│       ├── flamenco-manager.yaml
-│       └── flamenco-worker.yaml
-│
-└── gcp/                          # Google Cloud configuration
-    ├── versions.tf
-    ├── providers.tf
-    ├── variables.tf
-    ├── vpc.tf
-    ├── flamenco-manager.tf
-    ├── flamenco-workers.tf
-    ├── firewall.tf
-    ├── outputs.tf
-    ├── terraform.tfvars.example
-    ├── sync-renders.sh
-    ├── update-blender.sh
-    └── cloud-init/
-        ├── flamenco-manager.sh
-        └── flamenco-worker.sh
-```
-
----
 
 ## Troubleshooting
 
@@ -405,6 +435,13 @@ cd gcp
 terraform destroy
 ```
 
+### Hetzner
+
+```bash
+cd hz
+terraform destroy
+```
+
 **Warning**: This deletes all data on storage. Create backups first.
 
 ---
@@ -416,3 +453,4 @@ terraform destroy
 - [GCP Spot VMs](https://cloud.google.com/compute/docs/instances/spot)
 - [Terraform DigitalOcean Provider](https://registry.terraform.io/providers/digitalocean/digitalocean/latest/docs)
 - [Terraform Google Provider](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
+- [Terraform Hetzner Provider](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs)
