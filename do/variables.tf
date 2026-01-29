@@ -31,7 +31,7 @@ variable "ssh_public_key_path" {
 variable "nfs_server_size" {
   description = "Droplet size for NFS server"
   type        = string
-  default     = "s-2vcpu-4gb"
+  default     = "s-4vcpu-8gb"
 }
 
 variable "nfs_volume_size" {
