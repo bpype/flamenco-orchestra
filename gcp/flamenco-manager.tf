@@ -1,3 +1,18 @@
+# Static external IP for Flamenco Manager
+resource "google_compute_address" "flamenco_manager" {
+  name   = "${var.project_name}-manager-ip"
+  region = var.gcp_region
+}
+
+# Static internal IP for Flamenco Manager (ensures workers can always reach it)
+resource "google_compute_address" "flamenco_manager_internal" {
+  name         = "${var.project_name}-manager-internal-ip"
+  region       = var.gcp_region
+  address_type = "INTERNAL"
+  subnetwork   = google_compute_subnetwork.subnet.id
+  address      = "10.0.0.111"
+}
+
 # Shared storage persistent disk
 resource "google_compute_disk" "flamenco_storage" {
   name = "${var.project_name}-storage"
@@ -28,9 +43,10 @@ resource "google_compute_instance" "flamenco_manager" {
   network_interface {
     network    = google_compute_network.vpc.id
     subnetwork = google_compute_subnetwork.subnet.id
+    network_ip = google_compute_address.flamenco_manager_internal.address
 
     access_config {
-      # Ephemeral public IP
+      nat_ip = google_compute_address.flamenco_manager.address
     }
   }
 

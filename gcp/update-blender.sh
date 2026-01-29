@@ -15,8 +15,8 @@ fi
 BLENDER_URL="$1"
 
 cd "$(dirname "$0")"
-MANAGER_IP=$(terraform output -raw flamenco_manager_public_ip 2>/dev/null) || {
-    echo "Error: Could not get Flamenco Manager IP from terraform output"
+MANAGER_IP=$(tofu output -raw flamenco_manager_public_ip 2>/dev/null) || {
+    echo "Error: Could not get Flamenco Manager IP from tofu output"
     exit 1
 }
 

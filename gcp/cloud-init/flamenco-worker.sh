@@ -27,6 +27,12 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y \
     libxfixes3 \
     libdbus-1-3
 
+# Install Google Cloud Ops Agent for better metrics and logging
+echo "Installing Google Cloud Ops Agent..."
+curl -sSO https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh
+bash add-google-cloud-ops-agent-repo.sh --also-install
+rm add-google-cloud-ops-agent-repo.sh
+
 # ============================================
 # NFS Client Setup
 # ============================================
@@ -76,6 +82,16 @@ else
     echo "WARNING: NFS write test failed"
 fi
 
+# If a symlink for caches does not exist, create it
+# XXX Make project depnendent
+if [ ! -L /studio/projects/singularity/caches ]; then
+    echo "Creating symlink for Blender cache directory..."
+    rm -rf /studio/projects/singularity/caches
+    mkdir -p /studio/projects/singularity
+    ln -s /mnt/nfs-share/caches /studio/projects/singularity/caches
+fi
+
+
 echo "NFS client setup complete"
 
 # ============================================
@@ -94,6 +110,8 @@ WorkingDirectory=/mnt/nfs-share/software/flamenco
 ExecStart=/mnt/nfs-share/software/flamenco/flamenco-worker -manager http://$NFS_SERVER_IP:8080
 Restart=on-failure
 RestartSec=5
+# Allow graceful shutdown (spot instances get ~30s notice)
+TimeoutStopSec=25
 
 [Install]
 WantedBy=multi-user.target

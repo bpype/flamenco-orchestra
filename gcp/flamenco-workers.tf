@@ -1,7 +1,13 @@
+# Random IDs for worker names
+resource "random_id" "worker" {
+  count       = var.worker_count
+  byte_length = 4
+}
+
 # Flamenco Workers (CPU rendering nodes)
 resource "google_compute_instance" "flamenco_workers" {
   count        = var.worker_count
-  name         = "flamenco-worker-${count.index + 1}"
+  name         = "worker-${var.worker_machine_type}-${random_id.worker[count.index].hex}"
   machine_type = var.worker_machine_type
   zone         = var.gcp_zone
 
@@ -9,7 +15,7 @@ resource "google_compute_instance" "flamenco_workers" {
     initialize_params {
       image = "ubuntu-os-cloud/ubuntu-2204-lts"
       size  = 20
-      type  = "pd-ssd"
+      type  = "hyperdisk-balanced"
     }
   }
 
@@ -23,7 +29,13 @@ resource "google_compute_instance" "flamenco_workers" {
   }
 
   metadata = {
-    ssh-keys = "${var.ssh_user}:${file(var.ssh_public_key_path)}"
+    ssh-keys        = "${var.ssh_user}:${file(var.ssh_public_key_path)}"
+    shutdown-script = <<-EOT
+      #!/bin/bash
+      echo "$(date): Shutdown initiated, stopping flamenco-worker gracefully..."
+      systemctl stop flamenco-worker
+      echo "$(date): Flamenco worker stopped"
+    EOT
   }
 
   metadata_startup_script = templatefile("${path.module}/cloud-init/flamenco-worker.sh", {

@@ -12,6 +12,13 @@ echo "=========================================="
 # Update and install packages
 echo "Installing packages..."
 apt-get update
+
+# Install Google Cloud Ops Agent for better metrics and logging
+echo "Installing Google Cloud Ops Agent..."
+curl -sSO https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh
+bash add-google-cloud-ops-agent-repo.sh --also-install
+rm add-google-cloud-ops-agent-repo.sh
+
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
     nfs-kernel-server \
     nfs-common \
@@ -76,6 +83,7 @@ chmod 777 /mnt/nfs-share
 # Create necessary directories
 mkdir -p /mnt/nfs-share/shared
 mkdir -p /mnt/nfs-share/render
+mkdir -p /mnt/nfs-share/caches
 
 # Configure NFS exports
 # Note: 'insecure' allows connections from non-privileged ports (>1024),
@@ -85,28 +93,39 @@ cat > /etc/exports << 'EXPORTS'
 /mnt/nfs-share *(rw,sync,no_subtree_check,no_root_squash,insecure)
 EXPORTS
 
-# Download and install Flamenco
-echo "Installing Flamenco..."
-mkdir -p /mnt/nfs-share/software/flamenco
-wget -q https://flamenco.blender.org/downloads/flamenco-3.8.2-linux-amd64.tar.gz -O /tmp/flamenco.tar.gz
-tar -xzf /tmp/flamenco.tar.gz -C /mnt/nfs-share/software/flamenco --strip-components=1
-rm /tmp/flamenco.tar.gz
-chmod -R 755 /mnt/nfs-share/software/flamenco
-echo "Flamenco installed to /mnt/nfs-share/software/flamenco"
+# Download and install Flamenco (skip if already present)
+if [ -x /mnt/nfs-share/software/flamenco/flamenco-manager ]; then
+    echo "Flamenco already installed, skipping download"
+else
+    echo "Installing Flamenco..."
+    mkdir -p /mnt/nfs-share/software/flamenco
+    wget -q https://flamenco.blender.org/downloads/flamenco-3.8.2-linux-amd64.tar.gz -O /tmp/flamenco.tar.gz
+    tar -xzf /tmp/flamenco.tar.gz -C /mnt/nfs-share/software/flamenco --strip-components=1
+    rm /tmp/flamenco.tar.gz
+    chmod -R 755 /mnt/nfs-share/software/flamenco
+    echo "Flamenco installed to /mnt/nfs-share/software/flamenco"
+fi
 ls -la /mnt/nfs-share/software/flamenco
 
-# Download Flamenco third-party job scripts
-echo "Downloading Flamenco scripts..."
+# Download Flamenco third-party job scripts (skip if already present)
 mkdir -p /mnt/nfs-share/software/flamenco/scripts
-wget -L -q https://flamenco.blender.org/third-party-jobs/cycles-optix-gpu/cycles_optix_gpu.js \
-    -O /mnt/nfs-share/software/flamenco/scripts/cycles_optix_gpu.js || {
-    echo "WARNING: Failed to download cycles_optix_gpu.js"
-}
+if [ -f /mnt/nfs-share/software/flamenco/scripts/cycles_optix_gpu.js ]; then
+    echo "Flamenco scripts already present, skipping download"
+else
+    echo "Downloading Flamenco scripts..."
+    wget -L -q https://flamenco.blender.org/third-party-jobs/cycles-optix-gpu/cycles_optix_gpu.js \
+        -O /mnt/nfs-share/software/flamenco/scripts/cycles_optix_gpu.js || {
+        echo "WARNING: Failed to download cycles_optix_gpu.js"
+    }
+fi
 ls -la /mnt/nfs-share/software/flamenco/scripts/
 
-# Create Flamenco Manager configuration
-echo "Creating Flamenco Manager configuration..."
-cat > /mnt/nfs-share/software/flamenco/flamenco-manager.yaml << 'FLAMENCO'
+# Create Flamenco Manager configuration (skip if already present)
+if [ -f /mnt/nfs-share/software/flamenco/flamenco-manager.yaml ]; then
+    echo "Flamenco Manager configuration already exists, skipping"
+else
+    echo "Creating Flamenco Manager configuration..."
+    cat > /mnt/nfs-share/software/flamenco/flamenco-manager.yaml << 'FLAMENCO'
 _meta:
   version: 3
 manager_name: Flamenco
@@ -147,16 +166,21 @@ variables:
     - platform: all
       value: -b -y
 FLAMENCO
-chmod 644 /mnt/nfs-share/software/flamenco/flamenco-manager.yaml
+    chmod 644 /mnt/nfs-share/software/flamenco/flamenco-manager.yaml
+fi
 
-# Download and install Blender
-echo "Installing Blender 5.0.0..."
-mkdir -p /mnt/nfs-share/software/blender
-wget -q "https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz" -O /tmp/blender.tar.xz
-tar -xJf /tmp/blender.tar.xz -C /mnt/nfs-share/software/blender --strip-components=1
-rm /tmp/blender.tar.xz
-chmod -R 755 /mnt/nfs-share/software/blender
-echo "Blender installed to /mnt/nfs-share/software/blender"
+# Download and install Blender (skip if already present)
+if [ -x /mnt/nfs-share/software/blender/blender ]; then
+    echo "Blender already installed, skipping download"
+else
+    echo "Installing Blender 5.0.0..."
+    mkdir -p /mnt/nfs-share/software/blender
+    wget -q "https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz" -O /tmp/blender.tar.xz
+    tar -xJf /tmp/blender.tar.xz -C /mnt/nfs-share/software/blender --strip-components=1
+    rm /tmp/blender.tar.xz
+    chmod -R 755 /mnt/nfs-share/software/blender
+    echo "Blender installed to /mnt/nfs-share/software/blender"
+fi
 /mnt/nfs-share/software/blender/blender --version
 
 # Create Flamenco Manager systemd service
