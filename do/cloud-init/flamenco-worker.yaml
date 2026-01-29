@@ -150,6 +150,16 @@ runcmd:
       ln -s /mnt/nfs-share/caches /studio/projects/singularity/caches
     fi
 
+  # Create symlink for Blender render directory
+  # XXX Make project dependent
+  - |
+    if [ ! -L /studio/projects/singularity/render ]; then
+      echo "Creating symlink for Blender render directory..." | tee -a /var/log/cloud-init-nfs.log
+      rm -rf /studio/projects/singularity/render
+      mkdir -p /studio/projects/singularity
+      ln -s /mnt/nfs-share/render /studio/projects/singularity/render
+    fi
+
   # ============================================
   # Flamenco Worker Setup
   # ============================================
