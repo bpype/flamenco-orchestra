@@ -140,6 +140,16 @@ runcmd:
   # Log NFS completion
   - echo "NFS client setup complete at $(date)" | tee -a /var/log/cloud-init-nfs.log
 
+  # Create symlink for Blender cache directory
+  # XXX Make project dependent
+  - |
+    if [ ! -L /studio/projects/singularity/caches ]; then
+      echo "Creating symlink for Blender cache directory..." | tee -a /var/log/cloud-init-nfs.log
+      rm -rf /studio/projects/singularity/caches
+      mkdir -p /studio/projects/singularity
+      ln -s /mnt/nfs-share/caches /studio/projects/singularity/caches
+    fi
+
   # ============================================
   # Flamenco Worker Setup
   # ============================================
