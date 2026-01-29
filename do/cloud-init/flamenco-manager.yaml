@@ -140,6 +140,9 @@ runcmd:
   # Create necessary directories
   - mkdir -p /mnt/nfs-share/shared
   - mkdir -p /mnt/nfs-share/render
+  - mkdir -p /mnt/nfs-share/caches
+  - mkdir -p /mnt/nfs-share/software/flamenco
+  - mkdir -p /mnt/nfs-share/software/blender
 
   # Download and install Flamenco
   - |
