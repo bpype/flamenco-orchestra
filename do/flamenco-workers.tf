@@ -2,7 +2,7 @@
 resource "digitalocean_droplet" "flamenco_workers" {
   count    = var.gpu_worker_count
   image    = "ubuntu-22-04-x64"
-  name     = "${var.project_name}-flamenco-worker-${count.index + 1}"
+  name     = "flamenco-worker-${count.index + 1}"
   region   = var.region
   size     = var.gpu_worker_size
   vpc_uuid   = local.vpc_id

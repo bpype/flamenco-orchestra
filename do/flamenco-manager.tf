@@ -10,7 +10,7 @@ resource "digitalocean_volume" "flamenco_storage" {
 # Flamenco Manager (also serves as NFS server)
 resource "digitalocean_droplet" "flamenco_manager" {
   image      = "ubuntu-22-04-x64"
-  name       = "${var.project_name}-flamenco-manager"
+  name       = "flamenco-manager"
   region     = var.region
   size       = var.nfs_server_size
   vpc_uuid   = local.vpc_id
