@@ -16,6 +16,12 @@ variable "project_name" {
   default     = "flamenco-orchestra"
 }
 
+variable "do_project_name" {
+  description = "DigitalOcean project name for organizing resources"
+  type        = string
+  default     = "flamenco-orchestra"
+}
+
 variable "ssh_key_name" {
   description = "Name for the SSH key in DigitalOcean"
   type        = string
