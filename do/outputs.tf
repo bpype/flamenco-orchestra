@@ -1,6 +1,6 @@
 output "flamenco_manager_public_ip" {
-  description = "Public IP address of the Flamenco Manager"
-  value       = digitalocean_droplet.flamenco_manager.ipv4_address
+  description = "Public (reserved) IP address of the Flamenco Manager"
+  value       = digitalocean_reserved_ip.flamenco_manager.ip_address
 }
 
 output "flamenco_manager_private_ip" {
@@ -10,7 +10,7 @@ output "flamenco_manager_private_ip" {
 
 output "flamenco_manager_url" {
   description = "URL to access Flamenco Manager web interface"
-  value       = "http://${digitalocean_droplet.flamenco_manager.ipv4_address}:8080"
+  value       = "http://${digitalocean_reserved_ip.flamenco_manager.ip_address}:8080"
 }
 
 output "storage_volume_id" {
@@ -50,7 +50,7 @@ output "vpc_ip_range" {
 
 output "ssh_connection_flamenco_manager" {
   description = "SSH command to connect to Flamenco Manager"
-  value       = "ssh root@${digitalocean_droplet.flamenco_manager.ipv4_address}"
+  value       = "ssh root@${digitalocean_reserved_ip.flamenco_manager.ip_address}"
 }
 
 output "ssh_connection_flamenco_workers" {
@@ -69,7 +69,7 @@ output "nfs_mount_point" {
 output "summary" {
   description = "Quick summary of the infrastructure"
   value = {
-    flamenco_manager  = digitalocean_droplet.flamenco_manager.ipv4_address
+    flamenco_manager  = digitalocean_reserved_ip.flamenco_manager.ip_address
     storage_size_gb   = digitalocean_volume.flamenco_storage.size
     worker_count      = var.gpu_worker_count
     worker_type       = var.gpu_worker_size

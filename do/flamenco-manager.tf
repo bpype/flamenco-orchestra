@@ -1,3 +1,13 @@
+# Reserved (static) IP for Flamenco Manager
+resource "digitalocean_reserved_ip" "flamenco_manager" {
+  region = var.region
+}
+
+resource "digitalocean_reserved_ip_assignment" "flamenco_manager" {
+  ip_address = digitalocean_reserved_ip.flamenco_manager.ip_address
+  droplet_id = digitalocean_droplet.flamenco_manager.id
+}
+
 # Shared storage volume for Flamenco Manager
 resource "digitalocean_volume" "flamenco_storage" {
   region                  = var.region
