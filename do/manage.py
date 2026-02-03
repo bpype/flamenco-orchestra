@@ -193,7 +193,7 @@ def cmd_sync_cache(args: argparse.Namespace) -> int:
         print(f"Error: Path is not a directory: {local_path}")
         return 1
 
-    remote_dest = f"root@{manager_ip}:/mnt/nfs-share/caches/"
+    remote_dest = f"root@{manager_ip}:/mnt/nfs-share/caches/shots/"
 
     cmd = [
         "rsync",
