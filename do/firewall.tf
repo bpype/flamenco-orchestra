@@ -79,11 +79,14 @@ resource "digitalocean_firewall" "flamenco_manager" {
     source_addresses = [local.vpc_ip_range]
   }
 
-  # Flamenco Manager web interface (VPC + local machine)
+  # Flamenco Manager web interface (VPC + local machine + additional sources)
   inbound_rule {
     protocol         = "tcp"
     port_range       = "8080"
-    source_addresses = [local.vpc_ip_range, local.my_public_ip]
+    source_addresses = distinct(concat(
+      [local.vpc_ip_range, local.my_public_ip],
+      var.allowed_web_sources
+    ))
   }
 
   # Allow all outbound traffic

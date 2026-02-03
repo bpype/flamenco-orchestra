@@ -79,6 +79,24 @@ def cmd_status(args: argparse.Namespace) -> int:
     return run_tofu(["output"])
 
 
+def cmd_apply(args: argparse.Namespace) -> int:
+    """Apply specific resources."""
+    targets = {
+        "firewall": [
+            "-target=digitalocean_firewall.flamenco_manager",
+        ],
+        "all": [],  # No targets = apply all
+    }
+
+    if args.resource not in targets:
+        print(f"Unknown resource: {args.resource}")
+        print(f"Available resources: {', '.join(targets.keys())}")
+        return 1
+
+    tofu_args = ["apply"] + targets[args.resource]
+    return run_tofu(tofu_args, auto_approve=args.yes)
+
+
 def cmd_ssh(args: argparse.Namespace) -> int:
     """SSH into a droplet."""
     if args.target == "manager":
@@ -261,6 +279,18 @@ def main() -> int:
         help="Show infrastructure status (tofu output)"
     )
     status_parser.set_defaults(func=cmd_status)
+
+    # apply command
+    apply_parser = subparsers.add_parser(
+        "apply",
+        help="Apply specific resources"
+    )
+    apply_parser.add_argument(
+        "resource",
+        choices=["firewall", "all"],
+        help="Resource to apply"
+    )
+    apply_parser.set_defaults(func=cmd_apply)
 
     # list command
     list_parser = subparsers.add_parser(

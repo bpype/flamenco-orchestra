@@ -64,6 +64,12 @@ variable "allowed_ssh_sources" {
   default     = ["0.0.0.0/0"]
 }
 
+variable "allowed_web_sources" {
+  description = "Additional CIDR blocks allowed to access Flamenco Manager web interface (port 8080)"
+  type        = list(string)
+  default     = []
+}
+
 variable "existing_vpc_id" {
   description = "ID of an existing VPC to use. If not provided, a new VPC will be created."
   type        = string

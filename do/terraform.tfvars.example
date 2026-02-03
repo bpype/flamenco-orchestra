@@ -27,3 +27,6 @@ gpu_worker_size  = "gd-gpu-l40s-1"  # NVIDIA L40S
 # Security: Restrict SSH access to your IP address
 # Replace 0.0.0.0/0 with your IP for better security (e.g., "1.2.3.4/32")
 allowed_ssh_sources = ["0.0.0.0/0"]
+
+# Security: Restrict http access to some IP addresses
+allowed_web_sources = ["0.0.0.0/0"]
