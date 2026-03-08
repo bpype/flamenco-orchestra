@@ -3,7 +3,7 @@
 # This script runs on first boot to configure the NFS server
 
 set -e
-exec > >(tee -a /var/log/cloud-init-nfs.log) 2>&1
+exec > >(tee -a /var/log/cloud-init-manager.log) 2>&1
 
 echo "=========================================="
 echo "NFS Server Setup - $(date)"

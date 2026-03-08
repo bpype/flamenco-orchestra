@@ -176,7 +176,7 @@ cloud-init status --wait
 tail -f /var/log/cloud-init-output.log
 
 # NFS-specific log
-cat /var/log/cloud-init-nfs.log
+cat /var/log/cloud-init-manager.log
 ```
 
 ## Troubleshooting

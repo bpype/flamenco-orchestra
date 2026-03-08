@@ -95,36 +95,36 @@ runcmd:
   - |
     if ! grep -q "${nfs_server_ip}:/mnt/nfs-share" /etc/fstab; then
       echo "${nfs_server_ip}:/mnt/nfs-share /mnt/nfs-share nfs defaults,_netdev,nofail 0 0" >> /etc/fstab
-      echo "Added NFS mount to fstab" | tee -a /var/log/cloud-init-nfs.log
+      echo "Added NFS mount to fstab" | tee -a /var/log/cloud-init-worker.log
     fi
 
   # Wait for NFS server to be ready (timeout after 5 minutes)
   - |
-    echo "Waiting for NFS server ${nfs_server_ip} to be ready..." | tee -a /var/log/cloud-init-nfs.log
+    echo "Waiting for NFS server ${nfs_server_ip} to be ready..." | tee -a /var/log/cloud-init-worker.log
     timeout 300 bash -c 'until showmount -e ${nfs_server_ip} 2>/dev/null; do
-      echo "NFS server not ready yet, retrying..." | tee -a /var/log/cloud-init-nfs.log
+      echo "NFS server not ready yet, retrying..." | tee -a /var/log/cloud-init-worker.log
       sleep 5
     done' || {
-      echo "ERROR: NFS server not ready within timeout" | tee -a /var/log/cloud-init-nfs.log
+      echo "ERROR: NFS server not ready within timeout" | tee -a /var/log/cloud-init-worker.log
       exit 1
     }
-    echo "NFS server is ready" | tee -a /var/log/cloud-init-nfs.log
+    echo "NFS server is ready" | tee -a /var/log/cloud-init-worker.log
 
   # Mount the NFS share
   - |
-    echo "Mounting NFS share..." | tee -a /var/log/cloud-init-nfs.log
+    echo "Mounting NFS share..." | tee -a /var/log/cloud-init-worker.log
     mount /mnt/nfs-share || {
-      echo "ERROR: Failed to mount NFS share" | tee -a /var/log/cloud-init-nfs.log
+      echo "ERROR: Failed to mount NFS share" | tee -a /var/log/cloud-init-worker.log
       exit 1
     }
 
   # Verify mount
   - |
     if mountpoint -q /mnt/nfs-share; then
-      echo "NFS mount successful" | tee -a /var/log/cloud-init-nfs.log
-      df -h /mnt/nfs-share | tee -a /var/log/cloud-init-nfs.log
+      echo "NFS mount successful" | tee -a /var/log/cloud-init-worker.log
+      df -h /mnt/nfs-share | tee -a /var/log/cloud-init-worker.log
     else
-      echo "ERROR: NFS mount verification failed" | tee -a /var/log/cloud-init-nfs.log
+      echo "ERROR: NFS mount verification failed" | tee -a /var/log/cloud-init-worker.log
       exit 1
     fi
 
@@ -132,19 +132,19 @@ runcmd:
   - |
     HOSTNAME=$(hostname)
     if touch /mnt/nfs-share/.test-$HOSTNAME; then
-      echo "NFS write test successful: created .test-$HOSTNAME" | tee -a /var/log/cloud-init-nfs.log
+      echo "NFS write test successful: created .test-$HOSTNAME" | tee -a /var/log/cloud-init-worker.log
     else
-      echo "WARNING: NFS write test failed" | tee -a /var/log/cloud-init-nfs.log
+      echo "WARNING: NFS write test failed" | tee -a /var/log/cloud-init-worker.log
     fi
 
   # Log NFS completion
-  - echo "NFS client setup complete at $(date)" | tee -a /var/log/cloud-init-nfs.log
+  - echo "NFS client setup complete at $(date)" | tee -a /var/log/cloud-init-worker.log
 
   # Create symlink for Blender cache directory
   # XXX Make project dependent
   - |
     if [ ! -L /studio/projects/singularity/caches ]; then
-      echo "Creating symlink for Blender cache directory..." | tee -a /var/log/cloud-init-nfs.log
+      echo "Creating symlink for Blender cache directory..." | tee -a /var/log/cloud-init-worker.log
       rm -rf /studio/projects/singularity/caches
       mkdir -p /studio/projects/singularity
       ln -s /mnt/nfs-share/caches /studio/projects/singularity/caches
@@ -154,7 +154,7 @@ runcmd:
   # XXX Make project dependent
   - |
     if [ ! -L /studio/projects/singularity/render ]; then
-      echo "Creating symlink for Blender render directory..." | tee -a /var/log/cloud-init-nfs.log
+      echo "Creating symlink for Blender render directory..." | tee -a /var/log/cloud-init-worker.log
       rm -rf /studio/projects/singularity/render
       mkdir -p /studio/projects/singularity
       ln -s /mnt/nfs-share/render /studio/projects/singularity/render
