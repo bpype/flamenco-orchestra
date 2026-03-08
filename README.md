@@ -55,6 +55,8 @@ tofu version
 
 ### SSH Key
 
+If you don't have an SSH key, you can generate one with:
+
 ```bash
 ssh-keygen -t ed25519 -C "your_email@example.com"
 ```
@@ -69,7 +71,7 @@ Each provider requires its own credentials — see the provider-specific README 
 
 ## Security Notice
 
-By default these configurations may expose Flamenco Manager (port 8080) and SSH (port 22) broadly. Before deploying to production:
+By default these configurations may expose Flamenco Manager (port 8080) and SSH (port 22) broadly. Before deploying to production, consider one of these options:
 
 1. **Restrict access** — set `allowed_ssh_sources` and `allowed_web_sources` in your `.tfvars` to your public IP:
    ```hcl
@@ -82,37 +84,19 @@ By default these configurations may expose Flamenco Manager (port 8080) and SSH 
    # Open http://localhost:8080
    ```
 
-## Using the Render Farm
+## Managing the Render Farm
 
-Once deployed (see the provider README), the workflow is the same regardless of provider:
+Once deployed (see the provider README), several workflows are available via the `manage.py` script:
 
-1. Grab the Manager URL: `tofu output flamenco_manager_url`
-2. Open it in a browser and confirm all workers show as **Available**.
-3. In Blender, install the [Flamenco add-on](https://flamenco.blender.org/usage/quickstart/), point it at the Manager URL, and submit a render job.
-4. Rendered frames land in `/mnt/nfs-share/render/` on the Manager.
-5. Sync frames locally with the included helper script:
-   ```bash
-   cd <provider>   # do / gcp / hz
-   ./sync-renders.sh ~/renders
-   ```
-
-## Updating Blender
-
-Blender lives on shared NFS storage, so updating it on the Manager propagates to all workers automatically:
-
-```bash
-cd <provider>
-./update-blender.sh https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz
-```
-
-## Cleanup
-
-```bash
-cd <provider>
-tofu destroy
-```
-
-> **Warning**: This permanently deletes all VMs and storage volumes, including rendered frames. Back up your renders before destroying.
+- Update Blender
+- Sync rendered files from manager to local machine
+- Sync local files to manager's NFS cache
+- SSH into manager or workers
+- List all droplets and their IPs
+- Apply specific resources
+- Destroy specific resources
+- Recreate specific resources
+- Status of the infrastructure
 
 ## Resources
 
