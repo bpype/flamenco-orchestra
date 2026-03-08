@@ -3,9 +3,35 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+
+def load_env_local() -> None:
+    """Load .env.local from the script's directory into the environment.
+
+    Handles lines of the form:
+        export KEY="value"
+        KEY=value
+        # comments and blank lines are ignored
+    """
+    env_path = Path(__file__).parent / ".env.local"
+    if not env_path.exists():
+        return
+    for line in env_path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        # Strip optional leading 'export '
+        line = line.removeprefix("export ").strip()
+        if "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        os.environ.setdefault(key, value)
 
 
 def run_cmd(cmd: list[str], capture: bool = False) -> subprocess.CompletedProcess | int:
@@ -278,6 +304,7 @@ def cmd_update_blender(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    load_env_local()
     parser = argparse.ArgumentParser(
         description="Manage Flamenco Orchestra DigitalOcean infrastructure"
     )
