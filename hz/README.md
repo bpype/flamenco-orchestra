@@ -149,13 +149,13 @@ ssh -L 8080:localhost:8080 root@<manager-ip>
 ### Sync Rendered Frames
 
 ```bash
-./sync-renders.sh ~/renders
+python manage.py sync-renders ~/renders
 ```
 
 ### Update Blender Version
 
 ```bash
-./update-blender.sh https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz
+python manage.py update-blender https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz
 ```
 
 ## Monitoring Cloud-Init

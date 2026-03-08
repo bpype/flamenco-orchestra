@@ -238,6 +238,45 @@ def cmd_sync_cache(args: argparse.Namespace) -> int:
     return subprocess.call(cmd)
 
 
+def cmd_update_blender(args: argparse.Namespace) -> int:
+    """Update Blender on the Flamenco Manager without rebuilding the VM."""
+    manager_ip = args.ip or get_tofu_output("flamenco_manager_public_ip")
+    if not manager_ip:
+        print("Error: Could not get Flamenco Manager IP from tofu output")
+        print("Run 'tofu apply' first, or specify --ip manually")
+        return 1
+
+    blender_url = args.url
+    print(f"Updating Blender on Flamenco Manager ({manager_ip})...")
+    print(f"URL: {blender_url}")
+
+    remote_script = (
+        "set -e\n"
+        "echo 'Downloading Blender...'\n"
+        f"wget -q '{blender_url}' -O /tmp/blender.tar.xz\n"
+        "echo 'Installing...'\n"
+        "rm -rf /mnt/nfs-share/software/blender\n"
+        "mkdir -p /mnt/nfs-share/software/blender\n"
+        "tar -xJf /tmp/blender.tar.xz -C /mnt/nfs-share/software/blender --strip-components=1\n"
+        "rm /tmp/blender.tar.xz\n"
+        "chmod -R 755 /mnt/nfs-share/software/blender\n"
+        "/mnt/nfs-share/software/blender/blender --version\n"
+    )
+
+    cmd = [
+        "ssh",
+        "-o", "StrictHostKeyChecking=accept-new",
+        f"root@{manager_ip}",
+        "bash", "-s",
+    ]
+
+    print(f"Running: {' '.join(cmd)}")
+    result = subprocess.run(cmd, input=remote_script, text=True)
+    if result.returncode == 0:
+        print("Done!")
+    return result.returncode
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Manage Flamenco Orchestra DigitalOcean infrastructure"
@@ -349,6 +388,21 @@ def main() -> int:
         help="Override the manager IP (default: from tofu output)"
     )
     sync_renders_parser.set_defaults(func=cmd_sync_renders)
+
+    # update-blender command
+    update_blender_parser = subparsers.add_parser(
+        "update-blender",
+        help="Update Blender on the Flamenco Manager without rebuilding the VM"
+    )
+    update_blender_parser.add_argument(
+        "url",
+        help="Blender download URL (e.g. https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz)"
+    )
+    update_blender_parser.add_argument(
+        "--ip",
+        help="Override the manager IP (default: from tofu output)"
+    )
+    update_blender_parser.set_defaults(func=cmd_update_blender)
 
     args = parser.parse_args()
     return args.func(args)
