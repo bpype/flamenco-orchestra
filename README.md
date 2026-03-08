@@ -1,42 +1,22 @@
-# Flamenco Orchestra - Multi-Cloud GPU/CPU Render Farm
+# Flamenco Orchestra
 
-OpenTofu configurations for deploying scalable Blender render infrastructure with Flamenco.
-
-## Security Notice
-
-**Important**: By default, this setup exposes the Flamenco Manager (port 8080) and SSH (port 22) to the public internet. Before deploying to production:
-
-1. **Use a VPN**: Deploy the infrastructure within a VPN and access Flamenco Manager through the VPN tunnel, or
-2. **Restrict firewall rules**: Edit `allowed_ssh_sources` in your `.tfvars` file to limit access to your IP address only:
-   ```hcl
-   allowed_ssh_sources = ["YOUR_PUBLIC_IP/32"]
-   ```
-3. **Use SSH tunneling**: Access Flamenco Manager through an SSH tunnel instead of exposing port 8080:
-   ```bash
-   ssh -L 8080:localhost:8080 user@<flamenco-manager-ip>
-   # Then open http://localhost:8080 in your browser
-   ```
-
-The Flamenco Manager contains your project files and render outputs. Exposing it to the public internet without proper security measures puts your data at risk.
-
----
+OpenTofu configurations for deploying a scalable Blender render farm with [Flamenco](https://flamenco.blender.org/) across multiple cloud providers.
 
 ## Overview
 
-This repository contains **independent** OpenTofu configurations for three cloud providers:
+This repository contains **independent** configurations for three cloud providers:
 
-| Directory | Provider | Worker Type | Use Case |
-|-----------|----------|-------------|----------|
-| `do/` | DigitalOcean | GPU (RTX 6000) | OptiX/CUDA rendering |
-| `gcp/` | Google Cloud | CPU (Spot) | Cycles CPU rendering |
-| `hz/` | Hetzner Cloud | CPU (ARM64/x86) | Cycles CPU rendering |
+| Directory | Provider | Worker Type | Rendering |
+|-----------|----------|-------------|-----------|
+| [`do/`](do/README.md) | DigitalOcean | GPU (L40S / RTX 6000) | OptiX / CUDA |
+| [`gcp/`](gcp/README.md) | Google Cloud | CPU (Spot VMs) | Cycles CPU |
+| [`hz/`](hz/README.md) | Hetzner Cloud | CPU (ARM64 / x86) | Cycles CPU |
 
-Both setups create:
-- **Flamenco Manager** with shared NFS storage for render data
-- **Flamenco Workers** that connect to the Manager
-- **Automated setup** via cloud-init/startup scripts
+Each directory is self-contained — pick the provider that fits your workflow and follow its README.
 
 ## Architecture
+
+All providers deploy the same logical setup:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -44,347 +24,97 @@ Both setups create:
 │                                                             │
 │   ┌──────────────────────────────────────────────────────┐  │
 │   │               Flamenco Manager                       │  │
-│   │                                                      │  │
-│   │   ┌────────────┐  ┌─────────────────────────────┐    │  │
-│   │   │ Storage    │  │ Flamenco Manager (:8080)    │    │  │
-│   │   │ /mnt/nfs   │  │ - Blender 5.0               │    │  │
-│   │   │            │  │ - Flamenco binaries         │    │  │
-│   │   └────────────┘  └─────────────────────────────┘    │  │
+│   │   ┌────────────┐  ┌─────────────────────────────┐   │  │
+│   │   │  NFS/Block │  │  Flamenco Manager (:8080)   │   │  │
+│   │   │  Storage   │  │  - Blender 5.0              │   │  │
+│   │   └────────────┘  └─────────────────────────────┘   │  │
 │   └──────────────────────────────────────────────────────┘  │
 │                              │                              │
 │                    NFS + Flamenco API                       │
-│            ┌─────────────────┼─────────────────┐            │
-│            ▼                 ▼                 ▼            │
-│   ┌────────────────┐ ┌────────────────┐ ┌────────────────┐  │
-│   │ Flamenco       │ │ Flamenco       │ │ Flamenco       │  │
-│   │ Worker 1       │ │ Worker 2       │ │ Worker N       │  │
-│   │ /mnt/nfs-share │ │ /mnt/nfs-share │ │ /mnt/nfs-share │  │
-│   └────────────────┘ └────────────────┘ └────────────────┘  │
+│            ┌─────────────────┼─────────────────┐           │
+│            ▼                 ▼                 ▼           │
+│   ┌────────────────┐ ┌────────────────┐ ┌────────────────┐ │
+│   │  Worker 1      │ │  Worker 2      │ │  Worker N      │ │
+│   │  /mnt/nfs      │ │  /mnt/nfs      │ │  /mnt/nfs      │ │
+│   └────────────────┘ └────────────────┘ └────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
 ```
 
+- **Flamenco Manager** — coordinates jobs, hosts the web UI, serves shared storage over NFS.
+- **Flamenco Workers** — pull tasks from the Manager and render frames.
+- **Shared NFS Storage** — Blender installation and render output are accessible to all nodes.
+
 ## Prerequisites
 
-1. **OpenTofu** (>= 1.6.0)
-   ```bash
-   brew install opentofu  # macOS
+### OpenTofu
+
+```bash
+brew install opentofu   # macOS
+tofu version
+```
+
+### SSH Key
+
+```bash
+ssh-keygen -t ed25519 -C "your_email@example.com"
+```
+
+### Cloud Credentials
+
+Each provider requires its own credentials — see the provider-specific README for details:
+
+- **DigitalOcean** — API token + Spaces keys (state backend): [do/README.md](do/README.md)
+- **GCP** — `gcloud auth application-default login`: [gcp/README.md](gcp/README.md)
+- **Hetzner** — API token: [hz/README.md](hz/README.md)
+
+## Security Notice
+
+By default these configurations may expose Flamenco Manager (port 8080) and SSH (port 22) broadly. Before deploying to production:
+
+1. **Restrict access** — set `allowed_ssh_sources` and `allowed_web_sources` in your `.tfvars` to your public IP:
+   ```hcl
+   allowed_ssh_sources = ["YOUR_PUBLIC_IP/32"]
+   allowed_web_sources = ["YOUR_PUBLIC_IP/32"]
    ```
-
-2. **Cloud Account & Credentials**
-   - **DigitalOcean**: API token from https://cloud.digitalocean.com/account/api/tokens
-   - **GCP**: Project with Compute Engine API enabled + `gcloud auth application-default login`
-   - **Hetzner Cloud**: Project and API token from https://console.hetzner.cloud
-
-3. **SSH Key Pair**
+2. **Use SSH tunneling** — avoid exposing port 8080 by tunneling through SSH:
    ```bash
-   ssh-keygen -t rsa -b 4096 -C "your_email@example.com"
+   ssh -L 8080:localhost:8080 root@<manager-ip>
+   # Open http://localhost:8080
    ```
-
----
-
-## DigitalOcean Setup (GPU Workers)
-
-Deploy GPU workers with NVIDIA RTX 6000 for OptiX rendering.
-
-### 1. Configure Variables
-
-```bash
-cd do
-cp terraform.tfvars.example terraform.tfvars
-```
-
-Edit `terraform.tfvars`:
-```hcl
-do_token            = "dop_v1_YOUR_TOKEN_HERE"
-region              = "nyc3"
-gpu_worker_count    = 5
-gpu_worker_size     = "gd-gpu-rtx6000-1"
-nfs_volume_size     = 2048
-ssh_public_key_path = "~/.ssh/id_rsa.pub"
-allowed_ssh_sources = ["YOUR_IP/32"]
-```
-
-### 2. Deploy
-
-```bash
-cd do
-tofu init
-tofu plan
-tofu apply
-```
-
-### 3. Access
-
-```bash
-# Get connection info
-tofu output
-
-# SSH to Flamenco Manager
-tofu output ssh_connection_flamenco_manager
-
-# Access Flamenco Manager URL
-tofu output flamenco_manager_url
-```
-
----
-
-## GCP Setup (CPU Workers)
-
-Deploy CPU workers with Spot instances for Cycles CPU rendering.
-
-### 1. Configure Variables
-
-```bash
-cd gcp
-cp terraform.tfvars.example terraform.tfvars
-```
-
-Edit `terraform.tfvars`:
-```hcl
-gcp_project_id      = "your-gcp-project-id"
-gcp_region          = "us-central1"
-gcp_zone            = "us-central1-a"
-worker_count        = 5
-worker_machine_type = "e2-standard-8"
-use_spot            = true
-nfs_volume_size     = 2048
-ssh_user            = "flamenco"
-ssh_public_key_path = "~/.ssh/id_rsa.pub"
-```
-
-### 2. Authenticate with GCP
-
-```bash
-gcloud auth application-default login
-```
-
-### 3. Deploy
-
-```bash
-cd gcp
-tofu init
-tofu plan
-tofu apply
-```
-
-### 4. Access
-
-```bash
-# Get connection info
-tofu output
-
-# SSH to Flamenco Manager
-tofu output ssh_connection_flamenco_manager
-
-# Access Flamenco Manager URL
-tofu output flamenco_manager_url
-```
-
----
-
-## Hetzner Setup (CPU Workers)
-
-Deploy CPU workers for Cycles CPU rendering.
-
-### 1. Configure Variables
-
-```bash
-cd hz
-cp terraform.tfvars.example terraform.tfvars
-```
-
-Edit `terraform.tfvars`:
-```hcl
-hcloud_token        = "YOUR_HETZNER_API_TOKEN"
-location            = "nbg1"
-worker_count        = 5
-worker_server_type  = "cpx21"
-nfs_volume_size     = 100
-ssh_public_key_path = "~/.ssh/id_rsa.pub"
-```
-
-### 2. Select your Project
-
-Unlike other providers, Hetzner determines the project via the API token. To ensure resources are created in the correct project:
-
-1.  Navigate to the desired project in your [Hetzner Cloud Console](https://console.hetzner.cloud).
-2.  Go to **Security** > **API tokens**.
-3.  Generate a new token with "Read & Write" permissions.
-4.  Use this token for the `hcloud_token` variable in your `terraform.tfvars` file.
-
-### 3. Deploy
-
-```bash
-cd hz
-tofu init
-tofu plan
-tofu apply
-```
-
-### 4. Access
-
-```bash
-# Get connection info
-tofu output
-
-# SSH to Flamenco Manager
-tofu output ssh_connection_flamenco_manager
-
-# Access Flamenco Manager URL
-tofu output flamenco_manager_url
-```
-
----
-
-## Monitoring Cloud-Init Progress
-
-After deployment, VMs run cloud-init scripts to configure software.
-
-### Check Status
-
-```bash
-# SSH into any VM
-ssh user@<ip>
-
-# Check cloud-init status
-cloud-init status
-# Returns: running, done, or error
-
-# Wait for completion
-cloud-init status --wait
-```
-
-### View Logs
-
-```bash
-# Main cloud-init log
-tail -f /var/log/cloud-init-output.log
-
-# Custom logs (Flamenco Manager)
-cat /var/log/cloud-init-nfs.log
-
-# Custom logs (Flamenco Worker - DigitalOcean)
-cat /var/log/cloud-init-gpu.log
-cat /var/log/cloud-init-nfs.log
-
-# Custom logs (Flamenco Worker - GCP)
-cat /var/log/cloud-init-worker.log
-```
-
-## Monitoring GPU Usage
-
-```bash
-watch -n 1 nvidia-smi
-```
-
----
 
 ## Using the Render Farm
 
-### 1. Access Flamenco Manager
+Once deployed (see the provider README), the workflow is the same regardless of provider:
+
+1. Grab the Manager URL: `tofu output flamenco_manager_url`
+2. Open it in a browser and confirm all workers show as **Available**.
+3. In Blender, install the [Flamenco add-on](https://flamenco.blender.org/usage/quickstart/), point it at the Manager URL, and submit a render job.
+4. Rendered frames land in `/mnt/nfs-share/render/` on the Manager.
+5. Sync frames locally with the included helper script:
+   ```bash
+   cd <provider>   # do / gcp / hz
+   ./sync-renders.sh ~/renders
+   ```
+
+## Updating Blender
+
+Blender lives on shared NFS storage, so updating it on the Manager propagates to all workers automatically:
 
 ```bash
-# Get the URL
-tofu output flamenco_manager_url
+cd <provider>
+./update-blender.sh https://download.blender.org/release/Blender5.0/blender-5.0.0-linux-x64.tar.xz
 ```
-
-### 2. Verify Workers Connected
-
-In Flamenco Manager UI:
-- Go to Workers tab
-- All workers should show as "Available"
-
-### 3. Submit Render Job
-
-1. Open Blender on your local machine
-2. Install Flamenco add-on
-3. Configure Manager URL
-4. Submit job via Flamenco panel
-
-### 4. Monitor Renders
-
-- View job progress in Flamenco Manager UI
-- Rendered frames appear in `/mnt/nfs-share/render/`
-
-### 5. Sync Renders to Local Machine
-
-Use the included script to download rendered frames:
-
-```bash
-cd <provider> # Options: hz, gcp, hz
-
-./sync-renders.sh ~/renders
-```
-
-The script uses rsync to efficiently sync only new/changed files.
-
-### 6. Update Blender Version
-
-Blender 5.0.0 is installed by default. To update to a different version on a running farm:
-
-```bash
-cd <provider> # Options: hz, gcp, hz
-
-./update-blender.sh https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
-```
-
-The script SSHs into the Flamenco Manager and replaces the Blender installation. Workers automatically use the new version since Blender is on shared NFS storage.
-
----
-
-## Troubleshooting
-
-### NFS Mount Fails
-
-```bash
-# On Flamenco Manager - check exports
-showmount -e localhost
-
-# On worker - test connectivity
-nc -zv <manager-private-ip> 2049
-
-# On worker - manual mount
-mount -t nfs <manager-private-ip>:/mnt/nfs-share /mnt/nfs-share
-```
-
-### Flamenco Worker Not Starting
-
-```bash
-# Check service status
-systemctl status flamenco-worker
-
-# View logs
-journalctl -u flamenco-worker -f
-
-# Restart service
-systemctl restart flamenco-worker
-```
-
-### GCP Spot VM Preempted
-
-Spot VMs can be terminated with 30s notice. When this happens:
-- OpenTofu state shows instance as "TERMINATED"
-- Run `tofu apply` to recreate
-
----
 
 ## Cleanup
 
 ```bash
-cd <provider> # Options: hz, gcp, hz
+cd <provider>
 tofu destroy
 ```
 
-**Warning**: This deletes all data on storage. Create backups first.
-
----
+> **Warning**: This permanently deletes all VMs and storage volumes, including rendered frames. Back up your renders before destroying.
 
 ## Resources
 
 - [Flamenco Documentation](https://flamenco.blender.org/usage/)
 - [OpenTofu Documentation](https://opentofu.org/docs/)
-- [DigitalOcean GPU Droplets](https://docs.digitalocean.com/products/droplets/how-to/create-gpu-droplets/)
-- [GCP Spot VMs](https://cloud.google.com/compute/docs/instances/spot)
-- [DigitalOcean Provider](https://registry.terraform.io/providers/digitalocean/digitalocean/latest/docs)
-- [Google Provider](https://registry.terraform.io/providers/hashicorp/google/latest/docs)
-- [Hetzner Provider](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs)
