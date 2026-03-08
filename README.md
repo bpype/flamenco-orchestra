@@ -1,6 +1,8 @@
 # Flamenco Orchestra
 
-OpenTofu configurations for deploying a scalable Blender render farm with [Flamenco](https://flamenco.blender.org/) across multiple cloud providers.
+A set of automations for deploying a scalable render farm with [Flamenco](https://flamenco.blender.org/) across multiple cloud providers.
+
+It uses [OpenTofu](https://opentofu.org/) for infrastructure deployment and management.
 
 ## Overview
 
